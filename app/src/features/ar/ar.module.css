@@ -50,7 +50,7 @@
   background: #fff;
   color: #000;
   border: var(--stroke) solid #000;
-  border-radius: 999px;
+  border-radius: var(--radius-m);
   font-size: var(--step--1);
   font-weight: 600;
 }
@@ -118,7 +118,7 @@
 }
 .debug {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--wash);

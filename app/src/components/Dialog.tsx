@@ -7,7 +7,10 @@
  * @param open      whether the dialog is shown
  * @param title     heading text, also the dialog's accessible name
  * @param onClose   called on Escape, backdrop click, or a Cancel button
- * @param children  body and actions
+ * @param children  body and actions; mark the control that should take focus
+ *                  on open with `data-autofocus` (React's autoFocus fires
+ *                  before showModal(), so the browser would otherwise focus the
+ *                  first button, which in a confirm dialog is the destructive one)
  */
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import styles from "./Dialog.module.css";
@@ -27,7 +30,10 @@ export function Dialog({ open, title, onClose, children }: DialogProps) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal?.();
+    if (open && !el.open) {
+      el.showModal?.();
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && el.open) el.close?.();
   }, [open]);
 

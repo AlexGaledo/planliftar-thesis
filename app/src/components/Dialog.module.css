@@ -5,10 +5,10 @@
   border-radius: var(--radius-m);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--ink) 60%, transparent);
 }
 .dialog::backdrop {
-  background: rgb(0 0 0 / 0.45);
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .body {
   padding: var(--space-5);

@@ -75,7 +75,7 @@ export function ProjectCard({ project, onRename, onDelete }: ProjectCardProps) {
           <button type="button" className="btn btn-quiet" onClick={onRename}>
             Rename
           </button>
-          <button type="button" className="btn btn-quiet" onClick={onDelete}>
+          <button type="button" className={`btn btn-quiet ${styles.delete}`} onClick={onDelete}>
             Delete
           </button>
         </div>

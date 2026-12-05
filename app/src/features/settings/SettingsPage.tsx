@@ -242,7 +242,7 @@ function DataSection() {
           >
             Clear everything
           </button>
-          <button className="btn btn-quiet" type="button" onClick={() => setConfirm(false)} autoFocus>
+          <button className="btn btn-quiet" type="button" onClick={() => setConfirm(false)} data-autofocus>
             Cancel
           </button>
         </div>

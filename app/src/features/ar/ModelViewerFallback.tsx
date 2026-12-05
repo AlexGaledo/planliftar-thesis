@@ -89,11 +89,11 @@ export function ModelViewerFallback({ project, prepared, reason }: ModelViewerFa
       {isHandheld ? (
         <div className="notice notice-warn">
           <strong>The live AR walk does not run in this browser.</strong>
-          <span>{reason}</span>
+          <span className="small">{reason}</span>
           <span>
-            You can still place the model at full size with your phone&apos;s own AR viewer: tap{" "}
-            <strong>Open in AR</strong> below. The live map cannot follow you in that mode. For the
-            full walk, use Chrome on an Android phone with Google Play Services for AR.
+            Tap <strong>Open in AR</strong> to place the model at full size with your phone&apos;s own
+            viewer. The live map cannot follow you there; for the full walk, use Chrome on Android
+            with Google Play Services for AR.
           </span>
         </div>
       ) : (

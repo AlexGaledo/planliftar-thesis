@@ -61,7 +61,7 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
   color: var(--graphite);
@@ -85,6 +85,13 @@
   background: linear-gradient(90deg, var(--ink) 30%, transparent 30%);
   background-size: 200% 100%;
   animation: slide 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .routeProgress {
+    animation: none;
+    background: var(--ink);
+    opacity: 0.35;
+  }
 }
 @keyframes slide {
   from {

@@ -127,7 +127,7 @@ function RenameDialog({ project, onClose }: { project: Project | null; onClose: 
             name="name"
             className="input"
             defaultValue={project?.name}
-            autoFocus
+            data-autofocus
             maxLength={120}
             aria-invalid={!!error}
             aria-describedby={error ? "rename-error" : undefined}
@@ -168,7 +168,7 @@ function DeleteDialog({ project, onClose }: { project: Project | null; onClose: 
         >
           Delete project
         </button>
-        <button className="btn btn-quiet" type="button" onClick={onClose} autoFocus>
+        <button className="btn btn-quiet" type="button" onClick={onClose} data-autofocus>
           Keep it
         </button>
       </div>

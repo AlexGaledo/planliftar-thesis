@@ -13,6 +13,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\"",
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "playwright test",
+    "e2e:ui": "playwright test -c playwright.ui.config.ts",
     "bakeoff": "node scripts/bakeoff/run.mjs"
   },
   "dependencies": {

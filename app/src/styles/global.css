@@ -344,13 +344,15 @@ input[type="range"] {
 }
 
 /* ---- Notices ---------------------------------------------------------- */
+/* A callout is a ruled box like the rest of the sheet: hairline border all
+   round in its signal colour, tinted wash inside. No side tab. */
 .notice {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border-left: 4px solid var(--ink);
+  border: 1px solid var(--rule);
   background: var(--wash);
-  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  border-radius: var(--radius-s);
 }
 .notice-warn {
   border-color: var(--warn);
@@ -453,14 +455,39 @@ input[type="range"] {
   }
 }
 
+/* Reduced motion: drop movement, keep state. Colour changes still fade, and
+   indeterminate progress becomes a still, half-filled bar instead of vanishing
+   after one 0.01ms frame. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .progress-indeterminate > span {
+    width: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
+  .progress > span {
+    transition: none;
+  }
+}
+
+/* Browser surfaces carry the palette too. */
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+html {
+  scrollbar-color: var(--graphite) var(--paper);
 }
 
 @media (min-width: 900px) {

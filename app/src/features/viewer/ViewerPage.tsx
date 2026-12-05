@@ -59,7 +59,9 @@ function Viewer({ project, prepared }: { project: Project; prepared: PreparedPla
           <p className="small muted crumbs">
             <Link to={`/projects/${project.id}`}>{project.name}</Link> / 3D
           </p>
-          <h1 className={styles.title}>{formatFootprint(bounds.widthPx / project.ppm, bounds.heightPx / project.ppm, units)}</h1>
+          <h1 className={styles.title}>
+            3D view <span className={styles.size}>{formatFootprint(bounds.widthPx / project.ppm, bounds.heightPx / project.ppm, units)}</span>
+          </h1>
         </div>
         <div className="row">
           <label className="check">
