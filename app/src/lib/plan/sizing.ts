@@ -3,7 +3,7 @@
  * how wide it really is. Pure maths over the normalised openings, so it is
  * unit-tested without a screen.
  */
-import { normalizeFixtures, openingCenter, openingWidthPx, type Opening } from "./fixtures";
+import { normalizeFixtures, openingCenter, openingWidthPx } from "./fixtures";
 import { computeBounds, longestSidePx } from "./geometry";
 import { clampRealLongest, ppmFromReference } from "./scale";
 import type { Plan, PlanPoint } from "./types";
@@ -12,8 +12,10 @@ import type { Plan, PlanPoint } from "./types";
 export const DOOR_CHOICES_CM = [70, 80, 90] as const;
 export const DOOR_CHOICES_IN = [28, 32, 36] as const;
 
-/** Assumed longest side while the plan is still unmeasured, to filter noise. */
-const ASSUMED_LONGEST_M = 10;
+/** Only to switch off the builder's minimum-width filter on unmeasured plans. */
+const LENIENT_LONGEST_M = 40;
+/** A "door" under this share of the typical door width is a detector fragment. */
+const FRAGMENT_SHARE = 0.5;
 
 export interface DoorCandidate {
   id: string;
@@ -22,8 +24,6 @@ export interface DoorCandidate {
   b: PlanPoint;
   center: PlanPoint;
   widthPx: number;
-  /** one side of the door is outside every room (a way into the building) */
-  exterior: boolean;
 }
 
 export function pointInPolygon(p: PlanPoint, polygon: readonly PlanPoint[]): boolean {
@@ -36,37 +36,33 @@ export function pointInPolygon(p: PlanPoint, polygon: readonly PlanPoint[]): boo
   return inside;
 }
 
-function isExterior(o: Opening, plan: Plan): boolean {
-  const rooms = (plan.rooms ?? []).filter((r) => r.polygon.length >= 3);
-  if (!rooms.length) return false;
-  const c = openingCenter(o);
-  const reach = o.thicknessPx * 1.5;
-  return [1, -1].some((side) => {
-    const p = { x: c.x - o.dir.y * side * reach, y: c.y + o.dir.x * side * reach };
-    return !rooms.some((r) => pointInPolygon(p, r.polygon));
-  });
-}
-
-/** Usable doors, de-duplicated by the same normalisation the 3D model uses. */
-export function doorCandidates(plan: Plan): DoorCandidate[] {
-  const noisePpm = longestSidePx(computeBounds(plan)) / ASSUMED_LONGEST_M;
-  if (!(noisePpm > 0)) return [];
-  return normalizeFixtures(plan, noisePpm)
-    .openings.filter((o) => o.kind === "door")
-    .map((o) => {
-      const at = (s: number) => ({ x: o.origin.x + o.dir.x * s, y: o.origin.y + o.dir.y * s });
-      return { id: o.id, a: at(o.s0), b: at(o.s1), center: openingCenter(o), widthPx: openingWidthPx(o), exterior: isExterior(o, plan) };
-    });
+/**
+ * The door to preselect: the middle one by width (the narrower of two). The
+ * widest are often double or entry doors; the chips mean a normal door.
+ */
+export function defaultDoor(doors: readonly DoorCandidate[]): DoorCandidate | null {
+  const sorted = [...doors].sort((x, y) => x.widthPx - y.widthPx);
+  return sorted[Math.floor((sorted.length - 1) / 2)] ?? null;
 }
 
 /**
- * The door to preselect: an exterior one if any, and among those the median
- * width, because the widest and narrowest detections are the likely mistakes.
+ * Usable doors, de-duplicated by the same normalisation the 3D model uses, with
+ * fragments dropped. Everything here is relative, because the scale is exactly
+ * what we do not know yet.
  */
-export function defaultDoor(doors: readonly DoorCandidate[]): DoorCandidate | null {
-  const exterior = doors.filter((d) => d.exterior);
-  const pool = [...(exterior.length ? exterior : doors)].sort((x, y) => x.widthPx - y.widthPx);
-  return pool[Math.floor((pool.length - 1) / 2)] ?? null;
+export function doorCandidates(plan: Plan): DoorCandidate[] {
+  const lenientPpm = longestSidePx(computeBounds(plan)) / LENIENT_LONGEST_M;
+  if (!(lenientPpm > 0)) return [];
+  const doors = normalizeFixtures(plan, lenientPpm)
+    .openings.filter((o) => o.kind === "door")
+    .map((o) => {
+      const at = (s: number) => ({ x: o.origin.x + o.dir.x * s, y: o.origin.y + o.dir.y * s });
+      return { id: o.id, a: at(o.s0), b: at(o.s1), center: openingCenter(o), widthPx: openingWidthPx(o) };
+    });
+  // Upper median here, so one fragment among two real doors cannot set the bar.
+  const widths = doors.map((d) => d.widthPx).sort((x, y) => x - y);
+  const bar = (widths[Math.floor(widths.length / 2)] ?? 0) * FRAGMENT_SHARE;
+  return doors.filter((d) => d.widthPx >= bar);
 }
 
 /**

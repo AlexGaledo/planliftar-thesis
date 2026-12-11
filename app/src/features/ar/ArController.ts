@@ -585,6 +585,7 @@ export class ArController {
       ppm: this.ppm,
       wallHeightM: this.wallHeightM,
       wallOpacity: this.wallOpacity,
+      paintRooms: true,
       theme: DEFAULT_THEME,
     });
     this.wallMaterials = model.wallMaterials;

@@ -33,9 +33,9 @@ interface PlanOverlayProps {
 }
 
 /** Room labels and wall hit areas scale with the drawing; these are fractions of its longest side. */
-const LABEL_SIZE_FRACTION = 0.022;
+const LABEL_SIZE_FRACTION = 0.032;
 const HIT_WIDTH_FRACTION = 0.025;
-const DOOR_HIT_FRACTION = 0.07;
+const DOOR_HIT_FRACTION = 0.08;
 
 export function PlanOverlay({ plan, imageUrl, selectedWallId, onSelectWall, doors, selectedDoorId, onSelectDoor, tools = true }: PlanOverlayProps) {
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);

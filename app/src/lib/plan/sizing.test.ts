@@ -21,6 +21,16 @@ describe("size from one door", () => {
     expect(longestPx / ppm).toBeCloseTo(7.9, 0);
   });
 
+  it("preselects a normal door, so the default 90 cm chip lands close to the true size", () => {
+    const plan = prepared("newri-reference");
+    const longestPx = longestSidePx(computeBounds(plan));
+    const door = defaultDoor(doorCandidates(plan))!;
+    // The 35 px fragment must not be offered or picked.
+    expect(doorCandidates(plan).every((d) => d.widthPx > 60)).toBe(true);
+    const ppm = scaleFromLength(door.widthPx, 0.9, longestPx)!;
+    expect(Math.abs(ppm - 100) / 100).toBeLessThan(0.05);
+  });
+
   it("offers each doorway once", () => {
     const doors = doorCandidates(prepared("newri-reference"));
     for (const [i, d] of doors.entries()) {

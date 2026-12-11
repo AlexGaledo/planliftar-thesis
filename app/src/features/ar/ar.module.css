@@ -4,7 +4,7 @@
   position: fixed;
   inset: 0;
   background: #000;
-  color: #000;
+  color: #2a2250;
 }
 .scene {
   position: absolute;
@@ -19,13 +19,17 @@
   padding: calc(var(--space-3) + var(--safe-t)) var(--space-3) calc(var(--space-3) + var(--safe-b));
   pointer-events: none;
   /* the light theme tokens, forced for the white panels */
-  --paper: #fff;
-  --ink: #000;
-  --graphite: #545454;
-  --rule: #d6d6d6;
-  --wash: #f2f2f2;
-  --live: #13804b;
-  --warn: #a15c00;
+  --paper: #fff7ea;
+  --surface: #fff;
+  --ink: #2a2250;
+  --graphite: #5d5682;
+  --rule: #eadfcb;
+  --wash: #fdecd2;
+  --live: #11704a;
+  --warn: #735400;
+  --accent: #ff7a59;
+  --accent-edge: #c9472a;
+  --on-accent: #2a2250;
 }
 .overlay > * {
   pointer-events: auto;
@@ -45,27 +49,29 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 40px;
-  padding: 0 var(--space-3);
+  min-height: var(--touch);
+  padding: 0 var(--space-4);
   background: #fff;
-  color: #000;
-  border: var(--stroke) solid #000;
-  border-radius: var(--radius-m);
+  color: #2a2250;
+  border-radius: 24px;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
   font-size: var(--step--1);
-  font-weight: 600;
+  font-weight: 800;
 }
 .chip:last-child {
   margin-left: auto;
 }
 .hint {
   margin: 0;
-  background: #fff;
-  color: #000;
-  border: var(--stroke) solid #000;
+  background: #fff7ea;
+  color: #2a2250;
   border-radius: var(--radius-m);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
   padding: var(--space-3) var(--space-4);
+  font-family: var(--font-display);
   font-size: var(--step-0);
   font-weight: 600;
+  text-align: center;
   max-width: 34rem;
 }
 .overlay[data-stage="placed"] .hint {
@@ -77,10 +83,10 @@
 }
 
 .sheet {
-  background: #fff;
-  color: #000;
-  border: var(--stroke) solid #000;
-  border-radius: var(--radius-m);
+  background: #fff7ea;
+  color: #2a2250;
+  border-radius: 28px;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
   padding: var(--space-4);
   display: grid;
   gap: var(--space-3);
@@ -130,7 +136,7 @@
 .overlay[data-stage="loading"],
 .overlay[data-stage="ready"],
 .overlay[data-stage="fake"] {
-  background: #fff;
+  background: #fff7ea;
 }
 
 .fallback {
@@ -140,9 +146,8 @@
   display: block;
   width: 100%;
   height: min(60dvh, 520px);
-  border: var(--stroke) solid var(--ink);
-  border-radius: var(--radius-s);
-  background: #f4f4f4;
+  border-radius: var(--radius-m);
+  background: #a9e1ff;
   --poster-color: transparent;
 }
 .arButton {

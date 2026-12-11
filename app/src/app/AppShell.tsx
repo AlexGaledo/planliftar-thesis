@@ -33,6 +33,9 @@ const NAV: NavItem[] = [
   { to: "/more", label: "More", icon: "more", on: "phone" },
 ];
 
+/** The journey (snap, size, ready, 3D) has its own back button, so phones drop the bar. */
+const JOURNEY = /^\/(new(\/.*)?|projects\/[^/]+(\/(size|edit|3d))?)$/;
+
 /** Pages reached through "More" keep that tab lit. */
 const UNDER_MORE = ["/map", "/learn", "/settings"];
 
@@ -48,7 +51,7 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-journey={JOURNEY.test(pathname)}>
       <a className={styles.skip} href="#main">
         Skip to content
       </a>

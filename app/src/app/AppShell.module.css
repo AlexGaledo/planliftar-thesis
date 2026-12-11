@@ -8,7 +8,8 @@
   left: var(--space-2);
   top: -100px;
   z-index: 100;
-  padding: var(--space-2) var(--space-3);
+  min-height: var(--touch);
+  padding: var(--space-3);
   background: var(--ink);
   color: var(--paper);
 }
@@ -103,6 +104,15 @@
 .nav a.camera:active {
   transform: translateY(3px);
   box-shadow: 0 3px 0 var(--accent-edge);
+}
+
+@media (max-width: 899px) {
+  .shell[data-journey="true"] {
+    --tabbar-h: 0px;
+  }
+  .shell[data-journey="true"] .nav {
+    display: none;
+  }
 }
 
 .routeProgress {

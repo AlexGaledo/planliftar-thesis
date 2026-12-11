@@ -7,7 +7,7 @@
  *
  * Palette: categorical slots 1-3 of the dataviz reference palette (blue,
  * orange, aqua), validated with the skill's validate_palette.js against our
- * own surfaces (#fafaf7 light, #0d1c1c dark): all checks pass; light aqua is under
+ * earlier surfaces (not re-validated on the new cream and plum): all checks pass; light aqua is under
  * 3:1, so every chart also ships a data table (the "relief" rule). Single-series
  * charts use plain ink, in keeping with the black-and-white drawing style.
  */
@@ -21,8 +21,8 @@ export interface ChartColors {
   series: [string, string, string];
 }
 
-const LIGHT: ChartColors = { ink: "#12302f", muted: "#55625f", grid: "#dfe4e0", paper: "#fafaf7", series: ["#2a78d6", "#eb6834", "#1baf7a"] };
-const DARK: ChartColors = { ink: "#edf2f0", muted: "#9fb0ab", grid: "#1e3a3a", paper: "#0d1c1c", series: ["#3987e5", "#d95926", "#199e70"] };
+const LIGHT: ChartColors = { ink: "#2a2250", muted: "#5d5682", grid: "#eadfcb", paper: "#fff7ea", series: ["#2a78d6", "#eb6834", "#1baf7a"] };
+const DARK: ChartColors = { ink: "#f7f3ff", muted: "#bdb5de", grid: "#45397a", paper: "#1e1938", series: ["#3987e5", "#d95926", "#199e70"] };
 
 function isDark(): boolean {
   const forced = document.documentElement.dataset.theme;

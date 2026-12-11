@@ -27,6 +27,7 @@ import { boundsCenter, computeBounds, planToLocal } from "@/lib/plan/geometry";
 import type { Plan } from "@/lib/plan/types";
 import { applyWallOpacity, scaleBoxUVs } from "./materials";
 import { placeKitFixture } from "./kitFixtures";
+import { floorColor, paintedWallGeometry, roomPaint } from "./roomPaint";
 import { DEFAULT_THEME, floorKind, ThemeMaterials, type SurfaceKind, type SurfaceTheme } from "./surfaceTheme";
 import { fixtureSlots, layoutWalls, type BoxSpec } from "./wallLayout";
 
@@ -39,6 +40,8 @@ export interface BuildOptions {
   wallOpacity?: number;
   /** add room floors (viewer/GLB); AR leaves them out */
   includeRooms?: boolean;
+  /** colour inside wall faces and floors by room (see roomPaint.ts) */
+  paintRooms?: boolean;
   /** surface kind -> material (+ kit fixtures); defaults to DEFAULT_THEME ("home") */
   theme?: SurfaceTheme;
 }
@@ -128,6 +131,7 @@ export function buildFloorplanGroup(plan: Plan, opts: BuildOptions): FloorplanMo
   const bounds = computeBounds(plan);
   const center = boundsCenter(bounds);
   const mats = new ThemeMaterials(theme);
+  const paint = opts.paintRooms ? roomPaint(plan, ppm) : null;
 
   const group = new THREE.Group();
   group.name = "floorplan";
@@ -142,7 +146,7 @@ export function buildFloorplanGroup(plan: Plan, opts: BuildOptions): FloorplanMo
   const boxes = layoutWalls(plan.walls || [], fixtures.openings, { ppm, wallHeightM, center, kitKinds });
   const pieces: { kind: SurfaceKind; geometry: () => THREE.BufferGeometry }[] = boxes.map((b) => ({
     kind: b.kind,
-    geometry: () => boxGeometry(b),
+    geometry: () => (paint && b.kind === "wall" ? paintedWallGeometry(b, paint) : boxGeometry(b)),
   }));
   if (kitKinds.size) {
     for (const slot of fixtureSlots(fixtures.openings, { ppm, wallHeightM, center })) {
@@ -153,6 +157,11 @@ export function buildFloorplanGroup(plan: Plan, opts: BuildOptions): FloorplanMo
   }
   addByMaterial(group, mats, pieces, (p) => p.kind, (p) => p.geometry());
   const wallMaterial = mats.get("wall");
+  if (paint) {
+    const m = wallMaterial as THREE.MeshStandardMaterial;
+    m.vertexColors = true;
+    m.color.set(0xffffff);
+  }
   const wallMesh = group.children.find((c) => (c as THREE.Mesh).material === wallMaterial);
   if (wallMesh) wallMesh.name = "walls";
   const wallMaterials = [wallMaterial];
@@ -184,25 +193,35 @@ export function buildFloorplanGroup(plan: Plan, opts: BuildOptions): FloorplanMo
     const floors = new THREE.Group();
     floors.name = "rooms";
     floors.position.y = 0.002; // just above the slab, avoids z-fighting
-    addByMaterial(
-      floors,
-      mats,
-      rooms,
-      (r) => floorKind(r.type),
-      (room) => {
-        // ShapeGeometry is built in XY; rotate to lie flat. Shape y = -localZ so
-        // the rotation maps it back onto the plan's orientation.
-        const shape = new THREE.Shape(
-          room.polygon.map((p) => {
-            const l = planToLocal(p.x, p.y, center, ppm);
-            return new THREE.Vector2(l.x, -l.z);
-          }),
-        );
-        const geom = new THREE.ShapeGeometry(shape);
-        geom.rotateX(-Math.PI / 2);
+    // ShapeGeometry is built in XY; rotate to lie flat. Shape y = -localZ so
+    // the rotation maps it back onto the plan's orientation.
+    const floorGeometry = (room: (typeof rooms)[number]) => {
+      const shape = new THREE.Shape(
+        room.polygon.map((p) => {
+          const l = planToLocal(p.x, p.y, center, ppm);
+          return new THREE.Vector2(l.x, -l.z);
+        }),
+      );
+      const geom = new THREE.ShapeGeometry(shape);
+      geom.rotateX(-Math.PI / 2);
+      return geom;
+    };
+    if (paint && rooms.length) {
+      const painted = rooms.map((room, i) => {
+        const geom = floorGeometry(room);
+        const color = floorColor(paint.tints[i]);
+        const colors = new Float32Array(geom.attributes.position.count * 3);
+        for (let v = 0; v < geom.attributes.position.count; v++) color.toArray(colors, v * 3);
+        geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
         return geom;
-      },
-    );
+      });
+      const mat = new THREE.MeshStandardMaterial({ name: "floor_rooms", vertexColors: true, metalness: 0, roughness: 0.9, side: THREE.DoubleSide });
+      const mesh = mergedMesh(painted, mat, mat.name);
+      mesh.userData = { surfaceKinds: [...new Set(rooms.map((r) => floorKind(r.type)))] };
+      floors.add(mesh);
+    } else {
+      addByMaterial(floors, mats, rooms, (r) => floorKind(r.type), floorGeometry);
+    }
     floors.userData = {
       rooms: rooms.map((r, i) => ({ roomId: r.id ?? String(i), roomType: r.type ?? null, kind: floorKind(r.type) })),
     };

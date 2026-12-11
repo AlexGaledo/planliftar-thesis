@@ -62,8 +62,8 @@ export default defineConfig(({ mode }) => {
           scope: base,
           display: "standalone",
           orientation: "any",
-          background_color: "#fafaf7",
-          theme_color: "#12302f",
+          background_color: "#fff7ea",
+          theme_color: "#fff7ea",
           categories: ["productivity", "utilities"],
           icons: [
             { src: withBase("icons/icon-192.png"), sizes: "192x192", type: "image/png", purpose: "any" },
@@ -72,7 +72,7 @@ export default defineConfig(({ mode }) => {
             { src: withBase("icons/maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
           ],
           shortcuts: [
-            { name: "New project", short_name: "New", url: withBase("new"), icons: [{ src: withBase("icons/icon-192.png"), sizes: "192x192" }] },
+            { name: "New plan", short_name: "New", url: withBase("new"), icons: [{ src: withBase("icons/icon-192.png"), sizes: "192x192" }] },
             { name: "Live map", short_name: "Map", url: withBase("map"), icons: [{ src: withBase("icons/icon-192.png"), sizes: "192x192" }] },
           ],
         },

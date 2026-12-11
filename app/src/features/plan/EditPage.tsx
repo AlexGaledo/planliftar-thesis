@@ -28,7 +28,8 @@ const NOTE_TEXT: Record<string, string> = {
 
 function EditView({ project, prepared }: { project: Project; prepared: PreparedPlan }) {
   const { plan, bounds } = prepared;
-  const imageUrl = useObjectUrl(project.sourceImage);
+  // A demo result's plan does not belong to the picture, so do not overlay them.
+  const imageUrl = useObjectUrl(project.demo ? undefined : project.sourceImage);
   const [mode, setMode] = useState<ScaleMode>(project.scaleReference?.kind === "wall" ? "wall" : "longest");
   const [selectedWall, setSelectedWall] = useState<string | null>(
     project.scaleReference?.kind === "wall" ? (project.scaleReference.wallId ?? null) : null,

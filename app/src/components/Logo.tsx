@@ -35,7 +35,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={className} aria-label="PlanVisAR">
       <span aria-hidden="true">
-        planvis<span style={{ color: "var(--accent)" }}>ar</span>
+        planvis<span style={{ color: "var(--accent-ink)" }}>ar</span>
       </span>
     </span>
   );
