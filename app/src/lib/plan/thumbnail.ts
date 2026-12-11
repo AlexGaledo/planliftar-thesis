@@ -1,16 +1,14 @@
 /**
- * Plan thumbnail as a tiny standalone SVG string (ink line drawing).
- *
- * Stored on each project so the library renders instantly from IndexedDB without
- * re-running normalisation and gap closure for every card. SVG rather than PNG:
- * it is a few KB, stays crisp at any size, and inherits `currentColor`, so the
- * same thumbnail works in light and dark mode.
+ * Plan thumbnail as a tiny standalone SVG string: rooms in their colours, walls
+ * in ink. It is always shown on a light tile, so the colours are fixed.
  */
 import { computeBounds } from "./geometry";
+import { roomTints } from "./roomPalette";
 import type { Plan } from "./types";
 
 /** viewBox padding as a fraction of the plan's longest side. */
 const PADDING_FRACTION = 0.06;
+const INK = "#2a2250";
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
@@ -22,14 +20,15 @@ export function planThumbnailSvg(plan: Plan): string {
     .map(round)
     .join(" ");
 
-  const rooms = (plan.rooms || [])
-    .filter((r) => (r.polygon || []).length >= 3)
-    .map((r) => `<polygon points="${r.polygon.map((p) => `${round(p.x)},${round(p.y)}`).join(" ")}"/>`)
+  const drawable = (plan.rooms || []).filter((r) => (r.polygon || []).length >= 3);
+  const tints = roomTints(drawable);
+  const rooms = drawable
+    .map((r, i) => `<polygon fill="${tints[i]}" points="${r.polygon.map((p) => `${round(p.x)},${round(p.y)}`).join(" ")}"/>`)
     .join("");
 
   // Thickness is clamped to a minimum share of the drawing so thin walls do not
   // vanish when a big plan is shrunk to card size.
-  const minStroke = longest / 140;
+  const minStroke = longest / 90;
   const walls = plan.walls
     .map((w) => {
       const sw = round(Math.max(minStroke, w.thickness || 4));
@@ -39,8 +38,8 @@ export function planThumbnailSvg(plan: Plan): string {
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="xMidYMid meet">` +
-    `<g fill="currentColor" fill-opacity="0.06" stroke="none">${rooms}</g>` +
-    `<g stroke="currentColor" stroke-linecap="square" fill="none">${walls}</g>` +
+    `<g stroke="none">${rooms}</g>` +
+    `<g stroke="${INK}" stroke-linecap="round" fill="none">${walls}</g>` +
     `</svg>`
   );
 }

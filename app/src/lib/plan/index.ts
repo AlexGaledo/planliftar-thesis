@@ -8,3 +8,5 @@ export * from "./gapClosure";
 export * from "./geometry";
 export * from "./scale";
 export * from "./thumbnail";
+export * from "./roomPalette";
+export * from "./sizing";
