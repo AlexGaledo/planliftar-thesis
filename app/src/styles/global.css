@@ -1,39 +1,51 @@
 /*
  * Global design tokens and primitives.
  *
- * Direction: PlanVisAR identity "Survey pin" (deep teal ink on off-white
- * paper, survey-tape orange as the brand accent). Colours with ONE meaning:
- *   --accent = brand / primary action (primary buttons, logo, active tab)
- *   --live   = live / ready (AR ring green, live dot, connected hub)
- *   --warn   = estimate / needs attention (mustard, kept apart from --accent)
+ * Direction: chunky, friendly and sunny. Cream paper, deep plum ink, rounded
+ * shapes, buttons that sit on a coloured edge and press down.
+ * Colours with ONE meaning:
+ *   --accent = primary action (coral; ink text on it, never coral text on cream:
+ *              use --accent-ink for that)
+ *   --live   = live / ready        --warn = estimate / needs attention
  * Feature components use CSS Modules; only shared primitives live here.
  */
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/nunito";
 
 :root {
-  --paper: #fafaf7;
-  --ink: #12302f;
-  --graphite: #55625f; /* secondary text: 6.2:1 on paper */
-  --rule: #d7ddd8;
-  --wash: #eef0ec;
-  --accent: #c2410c; /* 5.0:1 on paper */
-  --on-accent: #ffffff;
-  --live: #13804b; /* 4.8:1 on paper */
-  --live-wash: #e3f3ea;
-  --warn: #7f5f00; /* 5.6:1 on paper */
-  --warn-wash: #f7efd2;
-  --danger: #b42318;
-  --danger-wash: #fbe9e7;
+  --paper: #fff7ea;
+  --surface: #ffffff;
+  --ink: #2a2250;
+  --graphite: #5d5682; /* secondary text: 6.2:1 on paper */
+  --rule: #eadfcb;
+  --wash: #fdecd2;
+  --accent: #ff7a59;
+  --accent-edge: #c9472a;
+  --accent-ink: #b23a1c; /* 5.6:1 on paper */
+  --on-accent: #2a2250; /* 5.7:1 on coral */
+  --live: #11704a;
+  --live-wash: #ddf6e7;
+  --warn: #735400;
+  --warn-wash: #fff0bd;
+  --danger: #a81f14;
+  --danger-wash: #ffe6e1;
+  /* fixed playful fills; always carry --on-fill text, in both modes */
+  --sun: #ffd75e;
+  --sun-edge: #d9a818;
+  --sky: #a9e1ff;
+  --sky-edge: #4fa9db;
+  --leaf: #9be5b4;
+  --lilac: #d9ccff;
+  --on-fill: #2a2250;
 
-  --font-display: "Bricolage Grotesque Variable", "Archivo Variable", system-ui, sans-serif;
-  --font: "Archivo Variable", "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fredoka Variable", "Nunito Variable", system-ui, sans-serif;
+  --font: "Nunito Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Type scale, ratio ~1.25 from 16px */
   --step--1: 0.8125rem; /* 13 */
   --step-0: 1rem; /* 16 */
   --step-1: 1.25rem; /* 20 */
   --step-2: 1.5625rem; /* 25 */
-  --step-3: 1.9375rem; /* 31 */
+  --step-3: 2rem; /* 32 */
   --step-4: 2.4375rem; /* 39 */
 
   --space-1: 4px;
@@ -44,51 +56,58 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --radius-s: 4px;
-  --radius-m: 8px;
-  --stroke: 1.5px;
-  --touch: 44px;
+  --radius-s: 14px;
+  --radius-m: 24px;
+  --stroke: 2px;
+  --touch: 48px;
+  --lift: 0 5px 0 var(--rule);
   --rail-w: 232px;
-  --tabbar-h: 64px;
+  --tabbar-h: 76px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 
   color-scheme: light;
 }
 
-/* Dark mode: night teal paper, light ink. Signals brighten to keep contrast. */
+/* Dark mode: night plum paper, light ink. Signals brighten to keep contrast. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d1c1c;
-    --ink: #edf2f0;
-    --graphite: #9fb0ab;
-    --rule: #264545;
-    --wash: #163030;
-    --accent: #ff7a3d;
-    --on-accent: #0d1c1c;
-    --live: #43d18a;
-    --live-wash: #0b2a1b;
-    --warn: #e8b64a;
-    --warn-wash: #2b2208;
-    --danger: #ff7a6b;
-    --danger-wash: #2e0f0b;
+    --paper: #1e1938;
+    --surface: #2b2452;
+    --ink: #f7f3ff;
+    --graphite: #bdb5de;
+    --rule: #45397a;
+    --wash: #342b62;
+    --accent: #ff8f70;
+    --accent-edge: #b8432a;
+    --accent-ink: #ffa48c;
+    --on-accent: #2a2250;
+    --live: #7fe0a5;
+    --live-wash: #17402f;
+    --warn: #ffd75e;
+    --warn-wash: #46390f;
+    --danger: #ff9a8f;
+    --danger-wash: #4a1c24;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0d1c1c;
-  --ink: #edf2f0;
-  --graphite: #9fb0ab;
-  --rule: #264545;
-  --wash: #163030;
-  --accent: #ff7a3d;
-  --on-accent: #0d1c1c;
-  --live: #43d18a;
-  --live-wash: #0b2a1b;
-  --warn: #e8b64a;
-  --warn-wash: #2b2208;
-  --danger: #ff7a6b;
-  --danger-wash: #2e0f0b;
+  --paper: #1e1938;
+  --surface: #2b2452;
+  --ink: #f7f3ff;
+  --graphite: #bdb5de;
+  --rule: #45397a;
+  --wash: #342b62;
+  --accent: #ff8f70;
+  --accent-edge: #b8432a;
+  --accent-ink: #ffa48c;
+  --on-accent: #2a2250;
+  --live: #7fe0a5;
+  --live-wash: #17402f;
+  --warn: #ffd75e;
+  --warn-wash: #46390f;
+  --danger: #ff9a8f;
+  --danger-wash: #4a1c24;
   color-scheme: dark;
 }
 
@@ -120,9 +139,8 @@ h3,
 h4 {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 h1 {
@@ -165,9 +183,8 @@ kbd {
 
 /* Visible keyboard focus everywhere, never on mouse click. */
 :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .visually-hidden {
@@ -196,51 +213,92 @@ kbd {
   justify-content: center;
   gap: var(--space-2);
   min-height: var(--touch);
-  padding: 0 var(--space-4);
-  border: var(--stroke) solid var(--ink);
-  border-radius: var(--radius-s);
-  background: var(--paper);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
   color: var(--ink);
+  box-shadow: var(--lift);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
 }
 .btn:hover:not(:disabled) {
-  background: var(--wash);
+  filter: brightness(1.04);
 }
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--rule);
 }
 .btn:disabled,
 .btn[aria-disabled="true"] {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .btn-primary {
-  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+  box-shadow: 0 6px 0 var(--accent-edge);
 }
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent);
-  opacity: 0.85;
+.btn-primary:active:not(:disabled) {
+  box-shadow: 0 2px 0 var(--accent-edge);
+}
+.btn-sky {
+  background: var(--sky);
+  color: var(--on-fill);
+  box-shadow: 0 6px 0 var(--sky-edge);
+}
+.btn-sky:active:not(:disabled) {
+  box-shadow: 0 2px 0 var(--sky-edge);
 }
 .btn-quiet {
-  border-color: transparent;
   background: transparent;
+  box-shadow: none;
+}
+.btn-quiet:active:not(:disabled) {
+  box-shadow: none;
 }
 .btn-danger {
-  border-color: var(--danger);
   color: var(--danger);
+  background: var(--danger-wash);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--danger) 35%, transparent);
 }
 .btn-block {
   width: 100%;
 }
-.btn-icon {
+.btn-big {
+  min-height: 64px;
+  border-radius: 22px;
+  font-size: 1.3125rem;
+}
+.btn-icon,
+.btn-round {
   width: var(--touch);
   padding: 0;
+}
+.btn-round {
+  width: 52px;
+  height: 52px;
+  min-height: 52px;
+  border-radius: 50%;
+  flex: none;
+}
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 /* ---- Form fields ------------------------------------------------------ */
@@ -264,10 +322,10 @@ kbd {
 .select {
   width: 100%;
   min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: var(--stroke) solid var(--ink);
+  padding: 0 var(--space-4);
+  border: var(--stroke) solid var(--rule);
   border-radius: var(--radius-s);
-  background: var(--paper);
+  background: var(--surface);
 }
 .input[aria-invalid="true"] {
   border-color: var(--danger);
@@ -307,51 +365,79 @@ input[type="range"] {
   min-height: var(--touch);
 }
 
-/* Segmented control: the Tabletop / Life-size decision from the prototype. */
+/* Segmented control: a white pill, the chosen half filled in sun yellow. */
 .seg {
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  border: var(--stroke) solid var(--ink);
-  border-radius: var(--radius-s);
-  overflow: hidden;
+  gap: var(--space-1);
+  padding: 5px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--lift);
 }
 .seg button {
   min-height: var(--touch);
   padding: var(--space-2) var(--space-3);
   border: 0;
-  background: var(--paper);
+  border-radius: 18px;
+  background: transparent;
+  font-family: var(--font-display);
   font-weight: 600;
   cursor: pointer;
   line-height: 1.2;
 }
-.seg button + button {
-  border-left: var(--stroke) solid var(--ink);
-}
 .seg button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--sun);
+  color: var(--on-fill);
 }
 .seg button:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 .seg small {
   display: block;
-  font-weight: 400;
+  font-weight: 500;
   font-size: var(--step--1);
   opacity: 0.8;
 }
 
+/* Three-step progress for the new-plan journey. */
+.steps {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: center;
+}
+.steps i {
+  width: 34px;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--rule);
+}
+.steps i[data-on="true"] {
+  background: var(--live);
+}
+/* Back button, step dots, optional action. */
+.topbar {
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  gap: var(--space-2);
+}
+.topbar h1 {
+  text-align: center;
+  font-size: var(--step-2);
+  overflow-wrap: anywhere;
+}
+
 /* ---- Notices ---------------------------------------------------------- */
-/* A callout is a ruled box like the rest of the sheet: hairline border all
-   round in its signal colour, tinted wash inside. No side tab. */
+/* A soft rounded callout: tinted wash, border in its signal colour. */
 .notice {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--rule);
-  background: var(--wash);
+  border: var(--stroke) solid var(--rule);
+  background: var(--surface);
   border-radius: var(--radius-s);
 }
 .notice-warn {
@@ -367,7 +453,7 @@ input[type="range"] {
   background: var(--live-wash);
 }
 .notice strong {
-  font-weight: 700;
+  font-weight: 800;
 }
 
 /* Status dot: grey = idle, green = live, amber = attention. */
@@ -421,7 +507,8 @@ input[type="range"] {
   gap: var(--space-2);
 }
 .panel {
-  border: var(--stroke) solid var(--ink);
+  background: var(--surface);
+  box-shadow: var(--lift);
   border-radius: var(--radius-m);
   padding: var(--space-4);
   display: grid;
@@ -431,15 +518,16 @@ input[type="range"] {
 
 /* Loading: a drafting-style progress line rather than a spinner. */
 .progress {
-  height: 6px;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
+  height: 12px;
+  background: var(--rule);
+  border-radius: 6px;
   overflow: hidden;
 }
 .progress > span {
   display: block;
   height: 100%;
-  background: var(--ink);
+  background: var(--live);
+  border-radius: 6px;
   transition: width 400ms ease;
 }
 .progress-indeterminate > span {

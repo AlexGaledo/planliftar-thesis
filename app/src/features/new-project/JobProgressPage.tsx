@@ -58,7 +58,8 @@ export function JobProgressPage() {
         demo: pending?.demo ?? api.kind === "demo",
       });
       await clearPendingUpload(jobId);
-      navigate(`/projects/${project.id}`, { replace: true });
+      // Next step of the journey: one tap for the real size.
+      navigate(`/projects/${project.id}/size`, { replace: true });
     } catch (e) {
       savingRef.current = false;
       setSaveError((e as Error).message);
@@ -78,7 +79,7 @@ export function JobProgressPage() {
       <header className="page-header">
         <div>
           <h1>Reading your plan</h1>
-          <p className="muted">This usually takes under a minute. Keep this page open; the plan is saved to your projects when it is done.</p>
+          <p className="muted">This usually takes under a minute. Keep this page open; the plan is saved when it is done.</p>
         </div>
       </header>
 

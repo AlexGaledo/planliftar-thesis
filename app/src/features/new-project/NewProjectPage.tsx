@@ -1,11 +1,14 @@
 /**
- * New project: three ways in.
- *  1. Upload an image (file picker, or camera on phones) -> server analysis job.
+ * New plan: three ways in.
+ *  1. Take or pick a picture -> analysis job, nothing typed.
  *  2. Import a plan JSON file -> saved straight away (no server needed).
  *  3. Add a bundled example.
  */
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { NavIcon } from "@/app/NavIcon";
+import { Dialog } from "@/components/Dialog";
+import { Steps } from "@/components/Steps";
 import { createProject } from "@/lib/db/projects";
 import { SAMPLES, fetchSample } from "@/lib/db/samples";
 import { parsePlan, type RawPlan } from "@/lib/plan";
@@ -20,6 +23,8 @@ export function NewProjectPage() {
   const navigate = useNavigate();
   const [jsonError, setJsonError] = useState<string | null>(null);
   const [busySample, setBusySample] = useState<string | null>(null);
+  const [examples, setExamples] = useState(false);
+  const jsonRef = useRef<HTMLInputElement>(null);
 
   async function importJson(file: File) {
     setJsonError(null);
@@ -56,52 +61,58 @@ export function NewProjectPage() {
     } catch (e) {
       setJsonError((e as Error).message);
       setBusySample(null);
+      setExamples(false);
     }
   }
 
   return (
     <div className="page page-narrow">
-      <header className="page-header">
-        <div>
-          <h1>New project</h1>
-          <p className="muted">Start from a picture of a floor plan. The AI finds the walls and rooms for you.</p>
-        </div>
+      <header className="topbar">
+        <Link className="btn btn-round" to="/" aria-label="Back to your places">
+          <NavIcon name="back" />
+        </Link>
+        <Steps done={1} />
+        <span />
       </header>
 
-      <section className={styles.section} aria-labelledby="upload-heading">
-        <h2 id="upload-heading">From a picture</h2>
-        <ServerStatus />
-        <ImageUploadForm />
-      </section>
+      <div>
+        <h1>Snap your floor plan</h1>
+        <p className="muted">Keep the whole page inside the corners.</p>
+      </div>
 
-      <section className={styles.section} aria-labelledby="import-heading">
-        <h2 id="import-heading">From a plan file</h2>
-        <p className="muted">
-          Already have walls and rooms as JSON (from the notebook or another device)? Open it here. Nothing is uploaded.
+      <ServerStatus />
+      <ImageUploadForm
+        example={
+          <button className={styles.side} type="button" onClick={() => setExamples(true)}>
+            <NavIcon name="home" size={28} />
+            Example
+          </button>
+        }
+      />
+
+      <button className="btn-link" type="button" onClick={() => jsonRef.current?.click()}>
+        Open a plan file (.json)
+      </button>
+      <input
+        ref={jsonRef}
+        id="json-input"
+        className="visually-hidden"
+        type="file"
+        tabIndex={-1}
+        accept=".json,application/json"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // so picking the same file again still fires change
+          if (file) void importJson(file);
+        }}
+      />
+      {jsonError && (
+        <p className="notice notice-error" role="alert">
+          {jsonError}
         </p>
-        <label className="btn" htmlFor="json-input">
-          Open a plan file (.json)
-        </label>
-        <input
-          id="json-input"
-          className="visually-hidden"
-          type="file"
-          accept=".json,application/json"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = ""; // so picking the same file again still fires change
-            if (file) void importJson(file);
-          }}
-        />
-        {jsonError && (
-          <p className="notice notice-error" role="alert">
-            {jsonError}
-          </p>
-        )}
-      </section>
+      )}
 
-      <section className={styles.section} aria-labelledby="examples-heading">
-        <h2 id="examples-heading">From an example</h2>
+      <Dialog open={examples} title="Try an example" onClose={() => setExamples(false)}>
         <ul className={styles.samples}>
           {SAMPLES.map((s) => (
             <li key={s.id}>
@@ -121,7 +132,10 @@ export function NewProjectPage() {
             </li>
           ))}
         </ul>
-      </section>
+        <button className="btn btn-quiet" type="button" onClick={() => setExamples(false)}>
+          Close
+        </button>
+      </Dialog>
     </div>
   );
 }

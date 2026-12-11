@@ -16,6 +16,8 @@ export interface GlbOptions {
   ppm: number;
   wallHeightM: number;
   includeRooms?: boolean;
+  /** coloured rooms, as the 3D viewer and AR show them (default true) */
+  paintRooms?: boolean;
   /** defaults to the builder's default theme */
   theme?: SurfaceTheme;
 }
@@ -36,7 +38,7 @@ export async function exportObjectAsGlb(object: THREE.Object3D): Promise<Blob> {
 export async function planToGlb(plan: Plan, opts: GlbOptions): Promise<Blob> {
   const theme = opts.theme ?? DEFAULT_THEME;
   await preloadTheme(theme);
-  const { group } = buildFloorplanGroup(plan, { ...opts, theme, includeRooms: opts.includeRooms ?? true });
+  const { group } = buildFloorplanGroup(plan, { ...opts, theme, includeRooms: opts.includeRooms ?? true, paintRooms: opts.paintRooms ?? true });
   // The exporter needs world matrices; this group has no parent.
   group.updateMatrixWorld(true);
   try {

@@ -45,6 +45,12 @@ export function makeProject(input: NewProjectInput, now = input.now ?? Date.now(
   };
 }
 
+/** "Home 1", "Home 2", ...: the name a snapped plan gets without any typing. */
+export async function nextHomeName(): Promise<string> {
+  const used = (await db.projects.toArray()).map((p) => Number(/^Home (\d+)$/.exec(p.name)?.[1] ?? 0));
+  return `Home ${Math.max(0, ...used) + 1}`;
+}
+
 export async function createProject(input: NewProjectInput): Promise<Project> {
   const project = makeProject(input);
   await db.projects.add(project);

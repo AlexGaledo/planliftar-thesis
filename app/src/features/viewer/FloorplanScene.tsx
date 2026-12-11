@@ -17,6 +17,8 @@
  * @param wallHeightM  wall height in metres
  * @param showLabels   draw room names
  * @param wallOpacity  1 = solid
+ * @param view         "dollhouse" (three-quarter) or "top" (straight down)
+ * @param resetCount   bump to put the camera back
  */
 import { Html, OrbitControls } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
@@ -37,14 +39,19 @@ interface FloorplanSceneProps {
   wallHeightM: number;
   showLabels: boolean;
   wallOpacity: number;
+  view: ViewMode;
+  resetCount: number;
 }
 
-export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity }: FloorplanSceneProps) {
+export type ViewMode = "dollhouse" | "top";
+const SKY = "#a9e1ff";
+
+export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity, view, resetCount }: FloorplanSceneProps) {
   const { ready, canBuild } = useThemeReady(DEFAULT_THEME);
   // `ready` is a dependency on purpose: a build made before the assets arrived
   // (canBuild after the grace period) is replaced once they do.
   const model = useMemo(
-    () => (canBuild ? buildFloorplanGroup(plan, { ppm, wallHeightM, includeRooms: true, theme: DEFAULT_THEME }) : null),
+    () => (canBuild ? buildFloorplanGroup(plan, { ppm, wallHeightM, includeRooms: true, paintRooms: true, theme: DEFAULT_THEME }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [plan, ppm, wallHeightM, canBuild, ready],
   );
@@ -69,7 +76,7 @@ export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity
     // The environment is prefiltered while the theme loads, off the model's critical path.
     return (
       <>
-        <color attach="background" args={["#f4f4f4"]} />
+        <color attach="background" args={[SKY]} />
         <ViewerEnvironment />
       </>
     );
@@ -80,7 +87,7 @@ export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity
 
   return (
     <>
-      <color attach="background" args={["#f4f4f4"]} />
+      <color attach="background" args={[SKY]} />
       <ViewerEnvironment />
       <hemisphereLight args={[hemi.sky, hemi.ground, hemi.intensity]} />
       <directionalLight position={[size, size * 2, size * 0.6]} color={sun.color} intensity={sun.intensity} />
@@ -91,7 +98,6 @@ export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity
             {l.text}
           </Html>
         ))}
-      <gridHelper args={[size * 3, Math.round(size * 3), "#bdbdbd", "#e2e2e2"]} position={[0, -0.021, 0]} />
       <OrbitControls
         makeDefault
         target={[0, 0, 0]}
@@ -101,7 +107,7 @@ export function FloorplanScene({ plan, ppm, wallHeightM, showLabels, wallOpacity
         // Re-key on size so the initial camera distance resets for a new plan.
         key={size}
       />
-      <CameraFrame size={size} />
+      <CameraFrame widthM={model.widthM} depthM={model.depthM} wallHeightM={wallHeightM} view={view} resetCount={resetCount} />
     </>
   );
 }
@@ -123,17 +129,27 @@ function ViewerEnvironment() {
 }
 
 /**
- * Place the camera at a 3/4 view proportional to the building. On a tall
- * (portrait) canvas the horizontal field of view is narrow, so back off by
- * 1/aspect to keep the whole footprint in frame.
+ * Put the camera at the chosen view, sized to the building. On a tall
+ * (portrait) canvas the horizontal field of view is narrow, so the three-quarter
+ * view backs off by 1/aspect to keep the whole footprint in frame.
  */
-function CameraFrame({ size }: { size: number }) {
+function CameraFrame({ widthM, depthM, wallHeightM, view, resetCount }: { widthM: number; depthM: number; wallHeightM: number; view: ViewMode; resetCount: number }) {
   const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as { target: THREE.Vector3; update(): void } | null;
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   useEffect(() => {
-    const k = Math.max(1, 1 / aspect) * 1.1;
-    camera.position.set(size * 0.6 * k, size * 0.9 * k, size * 1.0 * k);
+    const size = Math.max(widthM, depthM, 1);
+    if (view === "top") {
+      const tan = Math.tan((22.5 * Math.PI) / 180);
+      const height = (Math.max(depthM / 2, widthM / 2 / aspect) * 1.15) / tan + wallHeightM;
+      camera.position.set(0, height, 0.001);
+    } else {
+      const k = Math.max(1, 1 / aspect) * 1.18;
+      camera.position.set(size * 0.55 * k, size * 1.15 * k, size * 0.85 * k);
+    }
     camera.lookAt(0, 0, 0);
-  }, [camera, size, aspect]);
+    controls?.target.set(0, 0, 0);
+    controls?.update();
+  }, [camera, controls, widthM, depthM, wallHeightM, aspect, view, resetCount]);
   return null;
 }

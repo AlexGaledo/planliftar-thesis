@@ -6,7 +6,7 @@
  * fresh install.
  */
 import { Suspense, useEffect } from "react";
-import { NavLink, Outlet, useNavigation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigation } from "react-router-dom";
 import { LogoMark, Wordmark } from "@/components/Logo";
 import { seedSamplesOnce } from "@/lib/db/samples";
 import { useSettings } from "@/stores/settings";
@@ -20,19 +20,30 @@ interface NavItem {
   label: string;
   icon: NavIconName;
   end?: boolean;
+  /** phone bar shows Home, camera and More; the wide rail lists everything */
+  on?: "phone" | "rail";
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Projects", icon: "projects", end: true },
-  { to: "/new", label: "New", icon: "new" },
-  { to: "/map", label: "Live map", icon: "map" },
-  { to: "/learn", label: "How it works", icon: "learn" },
-  { to: "/settings", label: "Settings", icon: "settings" },
+  { to: "/", label: "Home", icon: "home", end: true },
+  { to: "/new", label: "New plan", icon: "camera" },
+  { to: "/map", label: "Live map", icon: "map", on: "rail" },
+  { to: "/learn", label: "How it works", icon: "learn", on: "rail" },
+  { to: "/settings", label: "Settings", icon: "settings", on: "rail" },
+  { to: "/more", label: "More", icon: "more", on: "phone" },
 ];
+
+/** The journey (snap, size, ready, 3D) has its own back button, so phones drop the bar. */
+const JOURNEY = /^\/(new(\/.*)?|projects\/[^/]+(\/(size|edit|3d))?)$/;
+
+/** Pages reached through "More" keep that tab lit. */
+const UNDER_MORE = ["/map", "/learn", "/settings"];
 
 export function AppShell() {
   const navigation = useNavigation();
   const demoMode = useSettings((s) => s.demoMode);
+  const { pathname } = useLocation();
+  const underMore = UNDER_MORE.some((p) => pathname === p);
 
   useEffect(() => {
     // Fire-and-forget; a failure (e.g. offline on very first launch) retries next launch.
@@ -40,7 +51,7 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-journey={JOURNEY.test(pathname)}>
       <a className={styles.skip} href="#main">
         Skip to content
       </a>
@@ -51,8 +62,14 @@ export function AppShell() {
         </div>
         <ul>
           {NAV.map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} end={item.end} className={({ isActive }) => (isActive ? styles.active : undefined)}>
+            <li key={item.to} className={item.on ? styles[item.on] : undefined}>
+              <NavLink
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  [isActive || (item.to === "/more" && underMore) ? styles.active : "", item.icon === "camera" ? styles.camera : ""].join(" ")
+                }
+              >
                 <NavIcon name={item.icon} />
                 <span>{item.label}</span>
               </NavLink>

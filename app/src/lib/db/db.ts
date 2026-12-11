@@ -19,8 +19,8 @@ export type ProjectOrigin = "sample" | "upload" | "import";
 
 /** How the user set the real-world size. */
 export interface ScaleReference {
-  kind: "longest" | "wall";
-  /** the wall used, when kind = "wall" */
+  kind: "longest" | "wall" | "door";
+  /** the wall (or door opening) used, when kind is not "longest" */
   wallId?: string;
   /** the real length the user typed, in metres */
   meters: number;

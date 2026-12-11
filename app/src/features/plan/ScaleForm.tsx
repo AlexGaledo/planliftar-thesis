@@ -55,7 +55,8 @@ export function ScaleForm({ project, plan, bounds, selectedWallId, mode, onMode,
   const units = useSettings((s) => s.units);
   const suffix = unitSuffix(units);
   const longestPx = longestSidePx(bounds);
-  const walls = plan.walls.map((w, i) => ({ id: wallKey(w, i), px: wallLengthPx(w), generated: !!w.generated }));
+  // Walls the app added to close gaps are tiny and not on the paper: never a reference.
+  const walls = plan.walls.flatMap((w, i) => (w.generated ? [] : [{ id: wallKey(w, i), px: wallLengthPx(w) }]));
   const selected = walls.find((w) => w.id === selectedWallId) ?? null;
   const selectedPx = selected?.px ?? null;
 
@@ -128,8 +129,7 @@ export function ScaleForm({ project, plan, bounds, selectedWallId, mode, onMode,
             <option value="" disabled>
               Tap a wall on the drawing, or pick one
             </option>
-            {walls
-              .filter((w) => !w.generated)
+            {[...walls]
               .sort((a, b) => b.px - a.px)
               .map((w, i) => (
                 <option key={w.id} value={w.id}>

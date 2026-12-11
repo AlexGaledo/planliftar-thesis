@@ -14,7 +14,8 @@ test("3D viewer renders a WebGL canvas and exports a GLB", async ({ page, diag }
   expect(ctx).toMatchObject({ ok: true, lost: false });
   expect(diag.consoleErrors.filter((t) => /webgl|THREE/i.test(t))).toEqual([]);
 
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export GLB" }).click()]);
+  await page.getByRole("button", { name: "More options" }).click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save 3D file (.glb)" }).click()]);
   expect(download.suggestedFilename()).toMatch(/\.glb$/);
   const bytes = readFileSync(await download.path());
   expect(bytes.subarray(0, 4).toString("latin1")).toBe("glTF");
