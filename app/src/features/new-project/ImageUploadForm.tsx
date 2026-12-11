@@ -1,42 +1,31 @@
 /**
- * Image picker + camera capture + upload.
+ * The viewfinder: take or pick a picture of a floor plan and it is sent
+ * straight away. Nothing is typed; the plan is named "Home N" and the second
+ * model's room check stays on.
  *
  * Two inputs on purpose: `capture="environment"` makes phones open the rear
- * camera directly ("Take a photo"), while the plain input opens the file/gallery
- * picker. Desktop browsers ignore `capture`, so the camera button is only shown
- * on touch devices.
- *
- * Uses React Hook Form + Zod for the name/options fields; the file itself is
- * kept in state because file inputs are uncontrolled and we want a preview.
+ * camera directly (the shutter), while the plain input opens the gallery.
+ * Desktop browsers ignore `capture`, so there the shutter opens the file picker.
  */
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNavigate } from "react-router-dom";
-import { z } from "zod";
+import { NavIcon } from "@/app/NavIcon";
 import { ACCEPTED_IMAGE_TYPES, checkImageFile, usePlanApi } from "@/lib/api";
 import { savePendingUpload } from "@/lib/db/pendingUploads";
+import { nextHomeName } from "@/lib/db/projects";
 import { UseDemoButton } from "./ServerStatus";
 import styles from "./newProject.module.css";
 
-const schema = z.object({
-  name: z.string().trim().max(120, "Keep the name under 120 characters."),
-  useCubicasa: z.boolean(),
-});
-type FormValues = z.infer<typeof schema>;
-
 const isTouch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
 
-export function ImageUploadForm() {
+export function ImageUploadForm({ example }: { example: ReactNode }) {
   const api = usePlanApi();
   const navigate = useNavigate();
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
-  const { register, handleSubmit, setValue, getValues, formState } = useForm<FormValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { name: "", useCubicasa: true },
-  });
 
   // Object URL for the preview; revoked when the file changes to free memory.
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
@@ -48,14 +37,12 @@ export function ImageUploadForm() {
   );
 
   const upload = useMutation({
-    mutationFn: async (values: FormValues) => {
-      if (!file) throw new Error("Choose an image first.");
-      const { id } = await api.createJob(file, { use_cubicasa: values.useCubicasa });
-      const name = values.name || file.name.replace(/\.[^.]+$/, "") || "New plan";
+    mutationFn: async (image: File) => {
+      const { id } = await api.createJob(image, { use_cubicasa: true });
       await savePendingUpload(id, {
-        name,
-        image: file,
-        fileName: file.name,
+        name: await nextHomeName(),
+        image,
+        fileName: image.name,
         demo: api.kind === "demo",
       });
       return id;
@@ -64,102 +51,74 @@ export function ImageUploadForm() {
   });
 
   function pick(f: File | undefined) {
-    if (!f) return;
+    if (!f || upload.isPending) return;
     const problem = checkImageFile(f);
     setFileError(problem);
     setFile(problem ? null : f);
-    if (!problem && !getValues("name")) setValue("name", f.name.replace(/\.[^.]+$/, ""));
+    upload.reset();
+    if (!problem) upload.mutate(f);
   }
 
-  const accept = ACCEPTED_IMAGE_TYPES.join(",");
+  const input = (id: string, ref: RefObject<HTMLInputElement>, accept: string, capture?: "environment") => (
+    <input
+      ref={ref}
+      id={id}
+      className="visually-hidden"
+      type="file"
+      tabIndex={-1}
+      accept={accept}
+      capture={capture}
+      onChange={(e) => {
+        pick(e.target.files?.[0]);
+        e.target.value = ""; // so picking the same file again still fires change
+      }}
+    />
+  );
 
   return (
-    <form className="stack" onSubmit={handleSubmit((v) => upload.mutate(v))} noValidate>
-      <div className={styles.dropzone} data-has-file={!!file}>
+    <div className="stack">
+      <div className={styles.viewfinder} aria-busy={upload.isPending}>
         {previewUrl ? (
           <img src={previewUrl} alt={`Preview of ${file?.name}`} className={styles.preview} />
         ) : (
-          <p className="muted">
-            PNG, JPEG or WebP, up to 15 MB. A straight-on photo or scan works best.
-          </p>
+          <p>A flat, straight-on photo or scan works best. PNG, JPEG or WebP, up to 15 MB.</p>
         )}
-        <div className="row">
-          <label className="btn" htmlFor="image-input">
-            {file ? "Choose a different image" : "Choose an image"}
-          </label>
-          {isTouch && (
-            <label className="btn" htmlFor="camera-input">
-              Take a photo
-            </label>
-          )}
-        </div>
-        <input
-          id="image-input"
-          className="visually-hidden"
-          type="file"
-          accept={accept}
-          onChange={(e) => {
-            pick(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <input
-          id="camera-input"
-          className="visually-hidden"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={(e) => {
-            pick(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
+        {upload.isPending && <p role="status">Sending your picture…</p>}
       </div>
+
       {fileError && (
         <p className="notice notice-error" role="alert">
           {fileError}
         </p>
       )}
-
-      <div className="field">
-        <label htmlFor="project-name">Project name</label>
-        <input
-          id="project-name"
-          className="input"
-          placeholder="e.g. Santos residence, ground floor"
-          {...register("name")}
-          aria-invalid={!!formState.errors.name}
-        />
-        {formState.errors.name && (
-          <span className="field-error">{formState.errors.name.message}</span>
-        )}
-      </div>
-
-      <label className="check">
-        <input type="checkbox" {...register("useCubicasa")} />
-        <span>
-          Ask a second AI model to check the rooms
-          <span className="field-hint" style={{ display: "block" }}>
-            Slower, but flags plans where the two models disagree.
-          </span>
-        </span>
-      </label>
-
       {upload.isError && (
         <div className="notice notice-error" role="alert">
           <span>{(upload.error as Error).message}</span>
-          {api.kind !== "demo" && (
-            <span className="row">
-              <UseDemoButton />
-            </span>
-          )}
+          <span className="row">
+            <button className="btn" type="button" onClick={() => file && upload.mutate(file)}>
+              Try again
+            </button>
+            {api.kind !== "demo" && <UseDemoButton />}
+          </span>
         </div>
       )}
-      <div className="row">
-        <button className="btn btn-primary" type="submit" disabled={!file || upload.isPending}>
-          {upload.isPending ? "Uploading…" : "Analyse plan"}
+
+      <div className={styles.shootRow}>
+        <button className={styles.side} type="button" onClick={() => galleryRef.current?.click()}>
+          <NavIcon name="image" size={28} />
+          Photos
         </button>
+        <button
+          className={styles.shutter}
+          type="button"
+          disabled={upload.isPending}
+          aria-label={isTouch ? "Take a photo" : "Choose a picture"}
+          onClick={() => (isTouch ? cameraRef : galleryRef).current?.click()}
+        />
+        {example}
       </div>
-    </form>
+      {input("image-input", galleryRef, ACCEPTED_IMAGE_TYPES.join(","))}
+      {input("camera-input", cameraRef, "image/*", "environment")}
+    </div>
   );
 }

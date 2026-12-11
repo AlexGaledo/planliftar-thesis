@@ -40,18 +40,18 @@ export function ServerStatus() {
   if (health.isPending) {
     return (
       <p className="small muted" role="status">
-        <span className="dot" aria-hidden="true" /> Checking the analysis server…
+        <span className="dot" aria-hidden="true" /> Getting ready…
       </p>
     );
   }
   if (health.isError) {
     return (
       <div className="notice notice-error small" role="alert">
-        <strong>The analysis server is not reachable.</strong>
+        <strong>Pictures cannot be read right now.</strong>
         <span>{(health.error as Error).message}</span>
         <span>
-          Demo mode returns a sample plan so you can try every step. You can also import a plan file
-          or add an example below.
+          Demo mode returns a sample plan so you can try every step. You can also open an example or
+          a plan file.
         </span>
         <span className="row">
           <UseDemoButton />
@@ -65,11 +65,10 @@ export function ServerStatus() {
     .filter(([, loaded]) => !loaded)
     .map(([name]) => name);
   return (
-    <p className={`notice small ${missing.length ? "notice-warn" : "notice-live"}`} role="status">
+    <p className={missing.length ? "notice notice-warn small" : "small muted"} role="status">
       <span>
-        <span className="dot dot-live" aria-hidden="true" /> Analysis server ready on{" "}
-        {h.device === "cuda" ? "GPU" : "CPU"}
-        {h.device === "cpu" && " (slower)"}.
+        <span className="dot dot-live" aria-hidden="true" /> Ready to read your plan
+        {h.device === "cpu" && " (this will be slow)"}.
         {missing.length > 0 && ` Missing model: ${missing.join(", ")}.`}
       </span>
     </p>
