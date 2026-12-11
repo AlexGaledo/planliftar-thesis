@@ -1,5 +1,5 @@
 /**
- * Home: the project library ("drawing register").
+ * Home: "Your places", the saved plans.
  *
  * Projects come from IndexedDB through useProjects() and update live, so a
  * rename/delete (or a save from another tab) appears without a refresh.
@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { NavIcon } from "@/app/NavIcon";
 import { Dialog } from "@/components/Dialog";
 import type { Project } from "@/lib/db/db";
 import { useProjects } from "@/lib/db/hooks";
@@ -20,20 +21,21 @@ const SKELETON_COUNT = 3;
 
 export function ProjectsPage() {
   const projects = useProjects();
+  const [chosen, setChosen] = useState<Project | null>(null);
   const [renaming, setRenaming] = useState<Project | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
 
   return (
     <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Projects</h1>
-          <p className="muted">Your floor plans, saved on this device.</p>
-        </div>
-        <Link className="btn btn-primary" to="/new">
-          New project
-        </Link>
+      <header>
+        <h1>Your places</h1>
+        <p className="muted">Snap a floor plan, then walk inside it.</p>
       </header>
+
+      <Link className={`btn btn-primary btn-big ${styles.scan}`} to="/new">
+        <NavIcon name="camera" />
+        Scan a floor plan
+      </Link>
 
       <InstallBanner />
 
@@ -51,12 +53,40 @@ export function ProjectsPage() {
         <ul className={styles.grid}>
           {projects.map((p) => (
             <li key={p.id}>
-              <ProjectCard project={p} onRename={() => setRenaming(p)} onDelete={() => setDeleting(p)} />
+              <ProjectCard project={p} onMore={() => setChosen(p)} />
             </li>
           ))}
         </ul>
       )}
 
+      <Dialog open={!!chosen} title={chosen?.name ?? ""} onClose={() => setChosen(null)}>
+        <div className="stack">
+          <button
+            className="btn btn-block"
+            type="button"
+            data-autofocus
+            onClick={() => {
+              setRenaming(chosen);
+              setChosen(null);
+            }}
+          >
+            Rename
+          </button>
+          <button
+            className="btn btn-danger btn-block"
+            type="button"
+            onClick={() => {
+              setDeleting(chosen);
+              setChosen(null);
+            }}
+          >
+            Delete
+          </button>
+          <button className="btn btn-quiet btn-block" type="button" onClick={() => setChosen(null)}>
+            Cancel
+          </button>
+        </div>
+      </Dialog>
       <RenameDialog project={renaming} onClose={() => setRenaming(null)} />
       <DeleteDialog project={deleting} onClose={() => setDeleting(null)} />
     </div>
@@ -76,9 +106,6 @@ function EmptyLibrary() {
         </p>
       )}
       <div className="row">
-        <Link className="btn btn-primary" to="/new">
-          Upload a plan
-        </Link>
         <button
           className="btn"
           type="button"
