@@ -68,14 +68,18 @@ try {
     await shot("settings", "/settings", 800, true);
     await shot("not-found", "/nope");
 
-    // Demo upload: pick a sample image, analyse, land on the saved plan.
+    // Demo upload: picking a picture starts the run, which lands on the size step.
     await page.goto(BASE + "/new", { waitUntil: "networkidle" });
     await page.setInputFiles("#image-input", "public/icons/icon-512.png");
-    await page.getByRole("button", { name: "Analyse plan" }).click();
     await page.waitForURL(/\/new\/job\//);
     await page.waitForTimeout(1500);
     await page.screenshot({ path: join(OUT, `${vp.name}-job-progress.png`) });
-    await page.waitForURL(/\/projects\/[^/]+$/, { timeout: 20_000 });
+    await page.waitForURL(/\/projects\/[^/]+\/size$/, { timeout: 20_000 });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: join(OUT, `${vp.name}-size.png`) });
+    await page.getByRole("button", { name: "90 cm" }).click();
+    await page.getByRole("button", { name: "Build my place" }).click();
+    await page.waitForURL(/\/projects\/[^/]+$/);
     await page.waitForTimeout(800);
     await page.screenshot({ path: join(OUT, `${vp.name}-demo-result.png`) });
     console.log(`  ${vp.name} demo upload flow`);

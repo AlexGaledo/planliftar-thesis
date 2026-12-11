@@ -40,7 +40,7 @@ test("offline reload keeps the shell and the library", async ({ page, context })
   await context.setOffline(true);
   try {
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your places", level: 1 })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Two-bedroom flat" })).toBeVisible();
     // A project page, its drawing and the lazy 3D chunk also work offline.
     await page.getByRole("link", { name: "Open Two-bedroom flat" }).click();

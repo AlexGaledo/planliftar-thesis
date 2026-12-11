@@ -8,8 +8,7 @@ const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 async function uploadExpectingError(page: Page, name: string, buffer: Buffer) {
   await page.goto("/new");
   await page.locator("#image-input").setInputFiles({ name, mimeType: "image/png", buffer });
-  await page.getByRole("button", { name: "Analyse plan" }).click();
-  const alert = page.locator("form").getByRole("alert");
+  const alert = page.getByRole("alert");
   await expect(alert).toBeVisible();
   await expect(alert).not.toContainText(/Failed to fetch|TypeError|HTTP \d{3}/);
   await expect(page).toHaveURL(/\/new$/);
@@ -64,7 +63,7 @@ test("a file over 15 MB is caught before upload, and the server refuses one too"
   PNG_MAGIC.copy(huge);
   await page.locator("#image-input").setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: huge });
   await expect(page.getByRole("alert")).toContainText("15 MB");
-  await expect(page.getByRole("button", { name: "Analyse plan" })).toBeDisabled();
+  await expect(page).toHaveURL(/\/new$/);
   expect(uploaded).toBe(false);
 
   // The server refuses on Content-Length, before reading the body. It answers
@@ -82,10 +81,9 @@ test("server down: upload and status explain it and offer demo mode", async ({ p
   diag.allowConsole("Failed to load resource", "ERR_CONNECTION_REFUSED", "ERR_FAILED");
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
   await page.goto("/new");
-  await expect(page.getByText("The analysis server is not reachable.")).toBeVisible();
+  await expect(page.getByText("Pictures cannot be read right now.")).toBeVisible();
   await page.locator("#image-input").setInputFiles({ name: "plan.png", mimeType: "image/png", buffer: Buffer.from("x") });
-  await page.getByRole("button", { name: "Analyse plan" }).click();
-  const alert = page.locator("form").getByRole("alert");
+  const alert = page.getByRole("alert").filter({ has: page.getByRole("button", { name: "Try again" }) });
   await expect(alert).toContainText("Cannot reach the server");
   await expect(alert.getByRole("button", { name: /demo/i })).toBeVisible();
 });

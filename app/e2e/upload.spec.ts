@@ -3,9 +3,8 @@
  * reach done, check the overlay lines up with the image, set the scale and
  * check it survives a reload. Needs the real backend with models loaded.
  *
- * The full preset (MitUNet + CubiCasa, ~45-65 s) runs in the phone project and
- * the fast preset (MitUNet only, ~4 s) in the desktop project, so each GPU job
- * runs once per suite.
+ * The UI always runs both models (MitUNet + CubiCasa, ~45-65 s). Each GPU job
+ * runs in one project only, so it runs once per suite.
  */
 import type { Page } from "@playwright/test";
 import { expect, SAMPLE_PATH, test, waitForModels } from "./fixtures";
@@ -17,14 +16,10 @@ interface RunResult {
   seconds: number;
 }
 
-async function uploadAndWait(page: Page, opts: { name: string; full: boolean; file?: { name: string; mimeType: string; buffer: Buffer } }): Promise<RunResult> {
+async function uploadAndWait(page: Page, file?: { name: string; mimeType: string; buffer: Buffer }): Promise<RunResult> {
   await page.goto("/new");
-  await page.locator("#image-input").setInputFiles(opts.file ?? SAMPLE_PATH);
-  await page.getByLabel("Project name").fill(opts.name);
-  const check = page.getByRole("checkbox", { name: /second AI model/ });
-  if ((await check.isChecked()) !== opts.full) await check.click();
   const t0 = Date.now();
-  await page.getByRole("button", { name: "Analyse plan" }).click();
+  await page.locator("#image-input").setInputFiles(file ?? SAMPLE_PATH);
   await expect(page).toHaveURL(/\/new\/job\//);
   const jobId = decodeURIComponent(page.url().split("/new/job/")[1]);
 
@@ -39,7 +34,9 @@ async function uploadAndWait(page: Page, opts: { name: string; full: boolean; fi
     await page.waitForTimeout(250);
   }
   const seconds = (Date.now() - t0) / 1000;
-  const projectId = page.url().split("/projects/")[1];
+  // A new plan lands on the size step.
+  await expect(page).toHaveURL(/\/size$/);
+  const projectId = page.url().split("/projects/")[1].split("/")[0];
   return { jobId, projectId, progress, seconds };
 }
 
@@ -69,10 +66,10 @@ test.describe("upload with the real backend", () => {
     await waitForModels(page);
   });
 
-  test("full preset: progress, overlay alignment, scale, library persistence", async ({ page }, info) => {
-    test.skip(info.project.name !== "phone", "the full GPU job runs once, in the phone project");
-    const run = await uploadAndWait(page, { name: "E2E full", full: true });
-    info.annotations.push({ type: "timing", description: `full preset: ${run.seconds.toFixed(1)} s, progress ${run.progress.join(",")}` });
+  test("progress, overlay alignment, scale, library persistence", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the GPU job runs once, in the phone project");
+    const run = await uploadAndWait(page);
+    info.annotations.push({ type: "timing", description: `${run.seconds.toFixed(1)} s, progress ${run.progress.join(",")}` });
     expect(run.progress.length).toBeGreaterThan(2);
     expect([...run.progress].sort((a, b) => a - b)).toEqual(run.progress); // monotonic
 
@@ -82,6 +79,10 @@ test.describe("upload with the real backend", () => {
     expect(job.result.acceptance.accepted).toBe(true);
     const ov = await page.request.get(`/api/jobs/${run.jobId}/overlay.png`);
     expect(ov.headers()["content-type"]).toBe("image/png");
+
+    // The size step draws over the picture and preselects no width.
+    await expect(page.getByRole("group", { name: "Door width" }).locator('[aria-pressed="true"]')).toHaveCount(0);
+    await page.goto(`/projects/${run.projectId}/edit`);
 
     // Overlay alignment: the drawing space is the image's own pixels and plan px map 1:1.
     const geo = await overlayGeometry(page);
@@ -107,20 +108,7 @@ test.describe("upload with the real backend", () => {
     await expect(page.locator("#wall-height")).toHaveValue(/2\.7/);
 
     await page.goto("/");
-    await expect(page.getByRole("link", { name: "Open E2E full" })).toBeVisible();
-  });
-
-  test("fast preset reaches done and saves to the library", async ({ page }, info) => {
-    test.skip(info.project.name !== "desktop", "the fast GPU job runs once, in the desktop project");
-    const run = await uploadAndWait(page, { name: "E2E fast", full: false });
-    info.annotations.push({ type: "timing", description: `fast preset: ${run.seconds.toFixed(1)} s, progress ${run.progress.join(",")}` });
-    const job = await (await page.request.get(`/api/jobs/${run.jobId}`)).json();
-    expect(job.result.engine.mode).toBe("mitunet_only");
-    const geo = await overlayGeometry(page);
-    expect(geo.viewBox).toBe("0 0 2730 2048");
-    expect(geo.transform).toBe("scale(1)");
-    await page.reload();
-    await expect(page.getByRole("heading", { name: "E2E fast", level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Home 1" })).toBeVisible();
   });
 
   test("an image over 4096 px comes back in full-image coordinates", async ({ page }, info) => {
@@ -143,11 +131,12 @@ test.describe("upload with the real backend", () => {
       return btoa(s);
     }, `data:image/png;base64,${(await import("node:fs")).readFileSync(SAMPLE_PATH).toString("base64")}`);
     const buffer = Buffer.from(b64, "base64");
-    const run = await uploadAndWait(page, { name: "E2E upscaled", full: false, file: { name: "upscaled.png", mimeType: "image/png", buffer } });
-    info.annotations.push({ type: "timing", description: `upscaled fast: ${run.seconds.toFixed(1)} s, ${(buffer.length / 1e6).toFixed(1)} MB` });
+    const run = await uploadAndWait(page, { name: "upscaled.png", mimeType: "image/png", buffer });
+    info.annotations.push({ type: "timing", description: `upscaled: ${run.seconds.toFixed(1)} s, ${(buffer.length / 1e6).toFixed(1)} MB` });
     const job = await (await page.request.get(`/api/jobs/${run.jobId}`)).json();
     expect(job.result.source.image_width_px).toBe(6006);
     expect(job.result.source.input_scale).toBeLessThan(1);
+    await page.goto(`/projects/${run.projectId}/edit`);
     const geo = await overlayGeometry(page);
     expect(geo.viewBox).toBe("0 0 6006 4506");
     expect(geo.transform).toBe("scale(1)");
