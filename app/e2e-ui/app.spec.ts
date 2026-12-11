@@ -100,8 +100,15 @@ test("snap (demo mode): nothing typed, one tap on a door, ready and labelled as 
   await page.waitForURL(/\/projects\/[^/]+\/size$/, { timeout: 30_000 });
   await expect(page.getByRole("heading", { level: 1, name: "How wide is this door?" })).toBeVisible();
 
+  // No width is preselected, so nothing can be saved as measured by accident.
+  await expect(page.getByRole("group", { name: "Door width" }).locator('[aria-pressed="true"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Build my place" }).click();
+  await expect(page.getByRole("alert")).toContainText("door's width");
+  await expect(page).toHaveURL(/\/size$/);
+
   // A wider chip means a bigger place; a typed width works too.
   const about = page.getByRole("status").filter({ hasText: "comes out about" });
+  await page.getByRole("button", { name: "80 cm" }).click();
   const at80 = await about.textContent();
   await page.getByRole("button", { name: "90 cm" }).click();
   await expect(about).not.toHaveText(at80!);
@@ -113,6 +120,83 @@ test("snap (demo mode): nothing typed, one tap on a door, ready and labelled as 
   await page.getByRole("button", { name: "Build my place" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Home 1 is ready!" })).toBeVisible();
   await expect(page.getByText("Demo result.")).toBeVisible();
+});
+
+/** Demo upload up to the size step. The sample is the two-bedroom plan: 6.1 x 7.9 m as drawn. */
+async function snapToSize(page: Page) {
+  await page.goto("/new");
+  await page.setInputFiles("#image-input", "public/icons/icon-512.png");
+  await page.waitForURL(/\/projects\/[^/]+\/size$/, { timeout: 30_000 });
+}
+
+/** What was stored, read back after a reload. */
+async function expectSaved(page: Page, size: string, estimated = false) {
+  await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+  await page.reload();
+  await expect(page.getByText(`· ${size}`)).toBeVisible();
+  await expect(page.getByText("(estimated)")).toHaveCount(estimated ? 1 : 0);
+}
+
+for (const [door, size] of [
+  [null, "6.0 × 7.7 m"], // the preselected bathroom door
+  ["Door 1", "4.0 × 5.2 m"], // the wider entrance gap
+] as const) {
+  test(`size from ${door ?? "the preselected door"} at 90 cm saves ${size}`, async ({ page }) => {
+    await snapToSize(page);
+    if (door) await page.getByRole("button", { name: door, exact: true }).click();
+    await page.getByRole("button", { name: "90 cm" }).click();
+    await page.getByRole("button", { name: "Build my place" }).click();
+    await expectSaved(page, size);
+  });
+}
+
+/** Wall tap targets that coincide with a grey (gap-filling) wall; and the counts. */
+async function greyWalls(page: Page) {
+  return page.locator("figure svg").evaluate((svg) => {
+    const key = (l: Element) => ["x1", "y1", "x2", "y2"].map((a) => l.getAttribute(a)).join(",");
+    const all = (part: string) => [...svg.querySelectorAll(`line[class*="${part}"]`)];
+    const grey = new Set(all("wallFill").map(key));
+    const hits = all("wallHit");
+    return { grey: grey.size, hits: hits.length, tappableGrey: hits.filter((l) => grey.has(key(l))).length };
+  });
+}
+
+test("grey gap walls cannot be a size reference, on the size or the edit screen", async ({ page }) => {
+  await snapToSize(page);
+  await page.getByRole("button", { name: "Use a wall instead" }).click();
+  const check = async () => {
+    const walls = await greyWalls(page);
+    expect(walls.grey).toBeGreaterThan(0);
+    expect(walls.tappableGrey).toBe(0);
+    // The list offers exactly the tappable walls, plus its placeholder.
+    await expect(page.getByLabel("Wall", { exact: true }).locator("option")).toHaveCount(walls.hits + 1);
+  };
+  await check();
+
+  // A real click in the middle of each grey wall never picks that grey wall.
+  const select = page.getByLabel("Wall", { exact: true });
+  const offered = await select.locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+  for (const grey of await page.locator('figure svg line[class*="wallFill"]').all()) {
+    const box = (await grey.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect(offered).toContain(await select.inputValue());
+  }
+
+  await page.goto(page.url().replace(/\/size$/, "/edit"));
+  await page.getByRole("button", { name: "One wall" }).click();
+  await check();
+});
+
+test("skip keeps the size as it was", async ({ page }) => {
+  await snapToSize(page);
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expectSaved(page, "6.1 × 7.9 m");
+
+  // A plan with no stated scale stays marked as estimated.
+  await openProject(page, "Bungalow");
+  await page.getByRole("link", { name: "Set the real size" }).click();
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await expectSaved(page, "12.0 × 8.0 m", true);
 });
 
 test("size without a door: estimated until one wall is measured", async ({ page }) => {
@@ -127,7 +211,7 @@ test("size without a door: estimated until one wall is measured", async ({ page 
   await page.getByRole("button", { name: "Build my place" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Bungalow is ready!" })).toBeVisible();
   await expect(page.getByText("(estimated)")).toHaveCount(0);
-  await expect(page.getByText(/· 20\.0 × /)).toBeVisible();
+  await expectSaved(page, "20.0 × 13.3 m");
 });
 
 test("edit plan: rooms toggle, set real size, one-wall mode, downloads", async ({ page }) => {

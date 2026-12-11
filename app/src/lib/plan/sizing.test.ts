@@ -21,7 +21,7 @@ describe("size from one door", () => {
     expect(longestPx / ppm).toBeCloseTo(7.9, 0);
   });
 
-  it("preselects a normal door, so the default 90 cm chip lands close to the true size", () => {
+  it("preselects a normal door, whose 90 cm chip lands close to the true size", () => {
     const plan = prepared("newri-reference");
     const longestPx = longestSidePx(computeBounds(plan));
     const door = defaultDoor(doorCandidates(plan))!;

@@ -1,5 +1,6 @@
 /**
- * "One tap for size": preselect a detected door, tap a width, done. Without a
+ * "One tap for size": preselect a detected door, tap its width, done. No width
+ * is preselected: a guess must never be saved as a measurement. Without a
  * usable door the user taps any wall and types its length. Skippable; the size
  * then stays marked as estimated.
  */
@@ -51,7 +52,7 @@ function SizeView({ project, prepared }: { project: Project; prepared: PreparedP
   const [useWall, setUseWall] = useState(false);
   const byWall = useWall || doors.length === 0;
   const [doorId, setDoorId] = useState(() => defaultDoor(doors)?.id ?? null);
-  const [chip, setChip] = useState(1);
+  const [chip, setChip] = useState<number | null>(null);
   const [typing, setTyping] = useState(false);
   const [doorText, setDoorText] = useState("");
   const [wallId, setWallId] = useState<string | null>(null);
@@ -59,13 +60,14 @@ function SizeView({ project, prepared }: { project: Project; prepared: PreparedP
   const [error, setError] = useState<string | null>(null);
 
   const longestPx = longestSidePx(bounds);
-  const walls = plan.walls.map((w, i) => ({ id: wallKey(w, i), px: wallLengthPx(w), generated: !!w.generated }));
+  // Walls the app added to close gaps are tiny and not on the paper: never a reference.
+  const walls = plan.walls.flatMap((w, i) => (w.generated ? [] : [{ id: wallKey(w, i), px: wallLengthPx(w) }]));
   const door = doors.find((d) => d.id === doorId) ?? null;
   const wall = walls.find((w) => w.id === wallId) ?? null;
 
   // Typed door widths are in cm or inches, like the chips; walls in m or ft.
   const typedDoor = units === "imperial" ? parse(doorText) * 0.0254 : parse(doorText) / 100;
-  const metres = byWall ? fromDisplayLength(parse(wallText), units) : typing ? typedDoor : choices[chip].metres;
+  const metres = byWall ? fromDisplayLength(parse(wallText), units) : typing ? typedDoor : chip === null ? Number.NaN : choices[chip].metres;
   const refPx = byWall ? wall?.px : door?.widthPx;
   const ppm = refPx && metres > 0 ? scaleFromLength(refPx, metres, longestPx) : null;
 
@@ -73,7 +75,7 @@ function SizeView({ project, prepared }: { project: Project; prepared: PreparedP
 
   async function save() {
     if (!ppm) {
-      setError(byWall ? "Tap a wall, then type how long it really is." : "Tap a door, then pick or type its width.");
+      setError(byWall ? "Tap a wall, then type how long it really is." : "Pick or type the door's width first.");
       return;
     }
     await setProjectScale(project.id, ppm, {
@@ -97,7 +99,7 @@ function SizeView({ project, prepared }: { project: Project; prepared: PreparedP
       <div>
         <h1>{byWall ? "How long is one wall?" : "How wide is this door?"}</h1>
         <p className="muted">
-          {byWall ? "Tap any wall you know, then type its length." : doors.length > 1 ? "We picked one. Tap another door if you like." : "We found this door."}
+          {byWall ? "Tap any wall you know, then type its length." : doors.length > 1 ? "Tap its width below. You can tap another door first." : "We found this door. Tap its width below."}
         </p>
       </div>
 
@@ -122,8 +124,7 @@ function SizeView({ project, prepared }: { project: Project; prepared: PreparedP
               <option value="" disabled>
                 Tap a wall, or pick one
               </option>
-              {walls
-                .filter((w) => !w.generated)
+              {[...walls]
                 .sort((a, b) => b.px - a.px)
                 .map((w, i) => (
                   <option key={w.id} value={w.id}>

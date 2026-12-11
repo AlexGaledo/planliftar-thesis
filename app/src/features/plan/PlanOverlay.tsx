@@ -127,7 +127,7 @@ export function PlanOverlay({ plan, imageUrl, selectedWallId, onSelectWall, door
                     className={[styles.wall, w.generated ? styles.wallFill : "", selected ? styles.wallSelected : ""].join(" ")}
                     strokeWidth={Math.max(w.thickness ?? 4, longest / 300)}
                   />
-                  {onSelectWall && (
+                  {onSelectWall && !w.generated && (
                     <line
                       x1={w.start.x}
                       y1={w.start.y}
