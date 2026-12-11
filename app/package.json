@@ -17,8 +17,8 @@
     "bakeoff": "node scripts/bakeoff/run.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.1.0",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
     "@google/model-viewer": "3.4.0",
     "@hookform/resolvers": "^3.9.1",
     "@react-three/drei": "^9.117.3",
