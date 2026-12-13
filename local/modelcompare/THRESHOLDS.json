@@ -1,0 +1,16 @@
+{
+  "_comment": "Fixed BEFORE any model was run on the test split. Do not edit after the first run; if a change is needed, record it in COMPARE.md as a deviation.",
+  "wall_iou": "pixel IoU of binary wall masks at the original image size (vector walls rasterised with their thickness)",
+  "wall_tolerant_fraction_of_long_side": 0.005,
+  "wall_tolerant": "precision/recall/F1 of wall pixels within d = 0.005 x long side of the other mask",
+  "room_match_iou": 0.5,
+  "room_match": "one-to-one Hungarian matching on instance IoU, class-agnostic; matched = IoU >= room_match_iou",
+  "room_min_area_fraction": 0.0025,
+  "room_min_area": "rooms under 0.25% of the image area are ignored on both sides",
+  "gt_rooms_exclude_classes": ["Outdoor", "Railing"],
+  "bad_plan_if": {"wall_iou_below": 0.5, "or_room_f1_below": 0.5},
+  "false_accept": "the deployed pipeline accepts a plan that is bad (scored with export_rejected=True)",
+  "false_reject": "the deployed pipeline rejects a plan that is good",
+  "paired_test": "Wilcoxon signed-rank on per-plan values, two-sided, alpha 0.05; 95% CI by bootstrap of plans (2000 resamples, seed 0)",
+  "sample": {"seed": 0, "note": "plans are drawn from test.txt with this seed; size set in manifest.csv before the first run"}
+}
