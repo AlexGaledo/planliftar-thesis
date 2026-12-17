@@ -1,0 +1,74 @@
+name: CI
+
+# Runs on every pull request (and on main after a merge) so a broken test,
+# lint error, type error or UI flow is caught before it reaches Pages.
+# The deploy itself stays in pages.yml (push to main only).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: app (lint, types, unit, e2e:ui)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Install the Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Build
+        run: pnpm build
+      - name: e2e:ui (no analysis server needed)
+        run: |
+          pnpm preview --port 4173 --strictPort &
+          server_pid=$!
+          trap "kill $server_pid 2>/dev/null || true" EXIT
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173 > /dev/null; then break; fi
+            sleep 1
+          done
+          pnpm e2e:ui
+      - name: Build for GitHub Pages (project subpath)
+        run: pnpm build
+        env:
+          VITE_BASE_PATH: /planliftar-thesis/
+
+  backend:
+    name: backend (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install torch (CPU)
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r backend/requirements.txt
+      - name: pytest (no weights, demo + CPU paths)
+        run: python -m pytest
+        working-directory: backend

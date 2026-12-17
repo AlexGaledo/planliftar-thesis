@@ -34,6 +34,7 @@ pnpm dev            # http://localhost:5173
 ```bash
 pnpm test           # vitest (unit tests for plan maths, AR core, hub protocol, storage, charts)
 pnpm lint           # eslint
+pnpm typecheck      # tsc -b (types only)
 pnpm build          # type-check + production build into dist/
 pnpm preview        # serve dist/ on http://localhost:4173
 ```

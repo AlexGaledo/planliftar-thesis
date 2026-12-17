@@ -11,7 +11,11 @@
  */
 import { defineConfig, devices } from "@playwright/test";
 
-const executablePath = process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe";
+// The Chrome already installed on this machine; CI installs Playwright's own
+// chromium and leaves CHROME_PATH unset, so there is no executablePath there.
+const executablePath =
+  process.env.CHROME_PATH ??
+  (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : undefined);
 
 export default defineConfig({
   testDir: "./e2e-ui",
@@ -25,7 +29,10 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:4173",
     headless: true,
     trace: "retain-on-failure",
-    launchOptions: { executablePath, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] },
+    launchOptions: {
+      ...(executablePath ? { executablePath } : {}),
+      args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+    },
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], browserName: "chromium" } },
