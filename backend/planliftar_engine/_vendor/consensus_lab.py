@@ -740,6 +740,23 @@ def stage_seal_thickness(lines, mask, cfg, prob):
                          "n_seals_suspicious": len(flagged), "seal_stats": seal_stats}
 
 
+# cv2.line asserts 0 < thickness <= 32767. A CubiCasa wall can carry a runaway
+# or zero thickness_px, which crashed 7 of 400 plans on the CubiCasa5k test
+# split (docs/model/COMPARE.md). The raster thickness is cosmetic here: clamp.
+MAX_RASTER_THICKNESS = 32767
+
+
+def _raster_thickness(value, floor):
+    """A thickness cv2.line accepts: finite, at least 1, at most MAX_RASTER_THICKNESS."""
+    try:
+        t = float(value)
+    except (TypeError, ValueError):
+        t = float(floor)
+    if not math.isfinite(t):
+        t = float(floor)
+    return max(1, min(MAX_RASTER_THICKNESS, int(max(floor, t))))
+
+
 def stage_cubicasa_seal(lines, mask, sg, rf, t_med, cx0, cy0, H, W, cfg=None):
     """Cell 5 (notebook cell index 7) -- CubiCasa seal hints, labeling only."""
     cfg = CFG if cfg is None else cfg
@@ -756,7 +773,7 @@ def stage_cubicasa_seal(lines, mask, sg, rf, t_med, cx0, cy0, H, W, cfg=None):
     cubi = np.zeros_like(mask)
     for a, b, th in walls_np:
         cv2.line(cubi, (int(a[0] - cx0), int(a[1] - cy0)), (int(b[0] - cx0), int(b[1] - cy0)),
-                  1, thickness=int(max(min_wall_thickness, th)))
+                  1, thickness=_raster_thickness(th, min_wall_thickness))
 
     def nearest_wall_dir(p):
         best, bd = None, 1e18
@@ -784,7 +801,8 @@ def stage_cubicasa_seal(lines, mask, sg, rf, t_med, cx0, cy0, H, W, cfg=None):
         d = nearest_wall_dir(p)
         L = 1.6 * o["width_px"]
         cv2.line(seal_mask, (int(fx - d[0] * L / 2), int(fy - d[1] * L / 2)),
-                  (int(fx + d[0] * L / 2), int(fy + d[1] * L / 2)), 1, thickness=max(opening_bar_floor, int(t_med)))
+                  (int(fx + d[0] * L / 2), int(fy + d[1] * L / 2)), 1,
+                  thickness=_raster_thickness(t_med, opening_bar_floor))
         sealed += 1
     cubi_px = int(cubi.sum())
     log(lines, f"seal layer: {cubi_px} CubiCasa wall px + {sealed} opening bars (labeling copy only)")

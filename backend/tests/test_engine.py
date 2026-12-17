@@ -36,6 +36,28 @@ def test_vendored_copies_match_sources():
                 f"{dst} drifted from {src}: cp {src} {dst}"
 
 
+def test_cubicasa_seal_clamps_unusable_wall_thickness():
+    """cv2.line rejects thickness 0 or above 32767; the seal step must clamp instead.
+
+    A CubiCasa wall with a runaway (or zero) thickness crashed 7 of 400 plans on
+    the CubiCasa5k test split (docs/model/COMPARE.md section 6).
+    """
+    import numpy as np
+    from planliftar_engine._vendor import consensus_lab as lab
+
+    mask = np.zeros((64, 64), np.uint8)
+    mask[8:24, 8:24] = 1
+    sg = {"walls": [
+        {"start": [4.0, 4.0], "end": [60.0, 60.0], "thickness_px": 10**9},
+        {"start": [4.0, 4.0], "end": [60.0, 4.0], "thickness_px": 0},
+        {"start": [4.0, 4.0], "end": [60.0, 30.0], "thickness_px": float("nan")},
+    ], "openings": [{"position": [30.0, 30.0], "width_px": 40.0}]}
+    seal_mask, rooms, fixtures, metrics = lab.stage_cubicasa_seal(
+        [], mask, sg, {"rooms": [], "fixtures": []}, 0.0, 0, 0, 64, 64)
+    assert seal_mask.shape == mask.shape
+    assert metrics["opening_bars"] == 1
+
+
 def test_bad_inputs_raise_input_error():
     for bad in (b"", b"not an image", b"\x89PNG\r\n\x1a\n" + b"\0" * 20):
         try:
